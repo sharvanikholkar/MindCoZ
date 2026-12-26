@@ -1,0 +1,428 @@
+.mindcoz-dashboard {
+    min-height: 100vh;
+    color: #292953;
+    font-family: inherit;
+    background-image:
+        linear-gradient(rgba(248, 249, 255, 0.72),
+            rgba(248, 249, 255, 0.78)),
+        var(--dashboard-bg);
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+}
+
+/* MAIN */
+
+.dashboard-main {
+    width: min(1180px, 92%);
+    margin: 0 auto;
+    padding: 45px 0 65px;
+}
+
+/* WELCOME */
+
+.dashboard-welcome {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 30px;
+    position: relative;
+    overflow: hidden;
+    padding: 48px;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-radius: 26px;
+    background: linear-gradient(120deg,
+            rgba(229, 234, 255, 0.94),
+            rgba(244, 237, 255, 0.93),
+            rgba(225, 244, 255, 0.94));
+    box-shadow: 0 15px 40px rgba(83, 88, 155, 0.10);
+}
+
+.dashboard-welcome-content {
+    max-width: 620px;
+}
+
+.dashboard-tag,
+.dashboard-section-heading span {
+    color: #7770c9;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.dashboard-welcome h1 {
+    margin: 15px 0;
+    color: #292953;
+    font-size: clamp(30px, 4vw, 43px);
+    line-height: 1.2;
+    font-weight: 800;
+}
+
+.dashboard-welcome h1 span {
+    color: #7770cf;
+}
+
+.dashboard-welcome p {
+    max-width: 520px;
+    margin-bottom: 25px;
+    color: #696a88;
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+.dashboard-primary-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 22px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(110deg, #7770cf, #9284df);
+    color: white;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.25s ease;
+}
+
+.dashboard-primary-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(119, 112, 207, 0.25);
+}
+
+/* ROBOT AREA */
+
+.dashboard-robot-area {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 175px;
+    min-height: 175px;
+}
+
+.dashboard-robot-circle {
+    display: grid;
+    place-items: center;
+    width: 155px;
+    height: 155px;
+    border-radius: 50%;
+    color: #7770cf;
+    background: rgba(255, 255, 255, 0.72);
+    box-shadow: 0 12px 35px rgba(100, 100, 170, 0.12);
+}
+
+.dashboard-floating-icon {
+    position: absolute;
+    right: 0;
+    top: 12px;
+    display: grid;
+    place-items: center;
+    width: 43px;
+    height: 43px;
+    border-radius: 50%;
+    color: #e18bab;
+    background: white;
+    box-shadow: 0 5px 18px rgba(100, 100, 170, 0.12);
+}
+
+/* WORKSPACE */
+
+.dashboard-overview {
+    margin-top: 48px;
+}
+
+.dashboard-section-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 23px;
+}
+
+.dashboard-section-heading h2 {
+    margin: 8px 0 0;
+    color: #292953;
+    font-size: 27px;
+    font-weight: 800;
+}
+
+.dashboard-section-heading p {
+    color: #777895;
+    font-size: 13px;
+}
+
+/* CARDS */
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.dashboard-card {
+    min-width: 0;
+    padding: 25px;
+    border: 1px solid rgba(225, 226, 245, 0.9);
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.91);
+    box-shadow: 0 8px 25px rgba(75, 75, 130, 0.07);
+    backdrop-filter: blur(10px);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.dashboard-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 14px 32px rgba(75, 75, 130, 0.13);
+}
+
+.dashboard-card-icon {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 20px;
+    border-radius: 15px;
+}
+
+.dashboard-card-icon.purple {
+    color: #756bd1;
+    background: #f0edff;
+}
+
+.dashboard-card-icon.pink {
+    color: #dc83a9;
+    background: #fff0f6;
+}
+
+.dashboard-card-icon.blue {
+    color: #649bd4;
+    background: #edf6ff;
+}
+
+.dashboard-card-icon.orange {
+    color: #d58c70;
+    background: #fff2eb;
+}
+
+.dashboard-card-icon.cyan {
+    color: #7b9acb;
+    background: #edf3ff;
+}
+
+.dashboard-card-icon.green {
+    color: #64a89e;
+    background: #eaf8f4;
+}
+
+.dashboard-card h3 {
+    margin: 0 0 9px;
+    color: #303052;
+    font-size: 18px;
+    font-weight: 750;
+}
+
+.dashboard-card p {
+    min-height: 45px;
+    margin: 0 0 17px;
+    color: #777895;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.dashboard-card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: #7770c9;
+    font-size: 13px;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.dashboard-card-link:hover {
+    color: #5149aa;
+}
+
+.dashboard-coming-soon {
+    display: inline-block;
+    padding: 7px 12px;
+    border-radius: 20px;
+    color: #746bc1;
+    background: #f0eeff;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* BOTTOM MESSAGE */
+
+.dashboard-bottom {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-top: 35px;
+    padding: 25px;
+    border: 1px solid rgba(233, 231, 250, 0.9);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(10px);
+}
+
+.dashboard-quote-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    color: #7770c9;
+    background: #eae8ff;
+}
+
+.dashboard-bottom h3 {
+    margin: 0 0 7px;
+    color: #34345d;
+    font-size: 17px;
+}
+
+.dashboard-bottom p {
+    margin: 0;
+    color: #777895;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+/* TABLET */
+
+@media (max-width: 850px) {
+    .dashboard-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dashboard-welcome {
+        padding: 32px;
+    }
+}
+
+/* MOBILE */
+
+@media (max-width: 550px) {
+    .dashboard-main {
+        padding-top: 25px;
+    }
+
+    .dashboard-welcome {
+        padding: 27px 22px;
+    }
+
+    .dashboard-robot-area {
+        min-width: 75px;
+        min-height: 75px;
+    }
+
+    .dashboard-robot-circle {
+        width: 70px;
+        height: 70px;
+    }
+
+    .dashboard-robot-circle svg {
+        width: 42px;
+    }
+
+    .dashboard-floating-icon {
+        width: 28px;
+        height: 28px;
+        right: -5px;
+        top: 0;
+    }
+
+    .dashboard-floating-icon svg {
+        width: 15px;
+    }
+
+    .dashboard-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+
+    .dashboard-card {
+        padding: 22px;
+    }
+
+    .dashboard-bottom {
+        align-items: flex-start;
+        padding: 20px;
+    }
+}
+
+.dashboard-robot-area {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    min-width: 0;
+}
+
+.dashboard-robot-image {
+    width: 100%;
+    max-width: 380px;
+    height: auto;
+    object-fit: contain;
+    background: transparent;
+    filter: drop-shadow(0 12px 18px rgba(80, 70, 140, 0.12));
+}
+
+.dashboard-floating-icon {
+    position: absolute;
+    top: 12%;
+    right: 8%;
+    z-index: 2;
+}
+
+.mindcoz-dashboard .landing-btn-primary {
+    background: linear-gradient(135deg,
+            #0f2557 0%,
+            #1e3a8a 50%,
+            #0284c7 100%) !important;
+    color: #ffffff !important;
+    border: none;
+}
+
+.landing-footer-logo {
+    width: 58px;
+    height: 58px;
+    object-fit: contain;
+    background: transparent;
+    border-radius: 0;
+}
+
+/* MindCoZ Logo - Dashboard Navbar */
+.mindcoz-dashboard .landing-navbar .landing-brand-logo {
+    width: 220px;
+    height: 65px;
+    padding: 5px;
+    object-fit: contain;
+    display: block;
+    background: #ffffff;
+    border-radius: 10px;
+}
+
+/* MindCoZ Logo - Dashboard Footer */
+.mindcoz-dashboard .landing-footer-logo {
+    width: 85px;
+    height: 35px;
+    padding: 2px;
+    object-fit: contain;
+    display: block;
+    background: #ffffff;
+    border-radius: 6px;
+}

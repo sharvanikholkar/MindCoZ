@@ -1,0 +1,5 @@
+Django>=6.0,<6.1
+google-genai>=2.0.0
+python-dotenv>=1.0.0
+channels>=4.3,<5
+daphne>=4.2,<5
