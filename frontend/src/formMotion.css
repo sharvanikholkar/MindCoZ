@@ -1,0 +1,47 @@
+/* Use translate independently of existing hover and focus transforms.
+   Backwards fill keeps the delayed start still and releases layers on finish. */
+@keyframes mindcoz-form-rise {
+  from { opacity: 0; translate: 0 var(--rise-distance, 30px); }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(.landing-auth-card, dialog[open], [role="dialog"], .ip-inputs-row,
+         .companion-composer-area, .thread-search, .call-review,
+         .voice-names[open] > label, section:has(#mood-note),
+         form:not(.landing-auth-form, .companion-composer, dialog form)) {
+    animation: mindcoz-form-rise 580ms cubic-bezier(.2,.82,.22,1) 80ms backwards;
+  }
+
+  :where(.companion-composer-area, .thread-search, .voice-names[open] > label) {
+    --rise-distance: 14px;
+  }
+
+  :where(.landing-auth-card, dialog[open]) {
+    --rise-distance: clamp(30px, 5vh, 52px);
+  }
+
+  /* Validation messages are excluded so typing never shifts the controls. */
+  :where(form > .landing-form-group, form > label, form > button,
+         .ip-inputs-row > .input-field-group, section:has(#mood-note) > :is(div.grid, div.mt-6, button),
+         .voice-room[open] > :is(select, .room-choice, .call-controls)) {
+    --rise-distance: 13px;
+    animation: mindcoz-form-rise 430ms cubic-bezier(.2,.82,.22,1) var(--field-delay, 160ms) backwards;
+  }
+
+  :where(form, .ip-inputs-row, section:has(#mood-note)) > :nth-child(2) { --field-delay: 205ms; }
+  :where(form, .ip-inputs-row, section:has(#mood-note)) > :nth-child(3) { --field-delay: 250ms; }
+  :where(form, section:has(#mood-note)) > :nth-child(4) { --field-delay: 295ms; }
+  form > :nth-child(5) { --field-delay: 340ms; }
+  form > :nth-child(n+6) { --field-delay: 385ms; }
+  .voice-room > select:first-of-type { --field-delay: 210ms; }
+  .voice-room > select:last-of-type { --field-delay: 255ms; }
+
+  /* Immediate interaction wins over a pending entrance. */
+  :is(form, .landing-auth-card, .companion-composer-area, .ip-inputs-row,
+      section:has(#mood-note)):focus-within,
+  :is(form, .ip-inputs-row, section:has(#mood-note)):focus-within > :is(label, .landing-form-group, button, .input-field-group, div.grid, div.mt-6) {
+    animation-duration: 0s;
+    animation-delay: 0s;
+  }
+}

@@ -10,8 +10,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@sapphi-red/web-noise-suppressor": "^0.4.2",
     "@tailwindcss/vite": "^4.3.5",
+    "@vladmandic/human": "^3.3.6",
     "lucide-react": "^1.61.0",
+    "pitchy": "^4.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5"

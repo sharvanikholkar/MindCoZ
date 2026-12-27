@@ -1,0 +1,78 @@
+.contact-trigger {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.contact-trigger:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.contact-window {
+  margin: auto;
+  width: min(490px, 92vw);
+  max-height: 90dvh;
+  overflow: auto;
+  position: fixed;
+  inset: 0;
+  border: 1px solid #3988b9;
+  border-radius: 24px;
+  background: linear-gradient(145deg, #102955, #050e28);
+  color: #eff8ff;
+  padding: clamp(20px, 5vw, 34px);
+  box-shadow: 0 20px 90px #0009;
+}
+.contact-window::backdrop {
+  background: #010716ce;
+  backdrop-filter: blur(6px);
+}
+.contact-window h2 {
+  font-size: 26px;
+  font-weight: 750;
+}
+.contact-window p {
+  color: #bbd7f8;
+  margin: 12px 0;
+  line-height: 1.55;
+}
+.contact-window label {
+  display: block;
+  margin-top: 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.contact-window input,
+.contact-window textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  border-radius: 12px;
+  border: 1px solid #386093;
+  background: #071633;
+  color: white;
+  padding: 11px;
+  font-weight: 400;
+}
+.contact-window :focus-visible {
+  outline: 2px solid #60eaff;
+}
+.contact-window [role="alert"] {
+  color: #ffb8b8;
+}
+.contact-close {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  padding: 8px;
+}
+.contact-submit {
+  background: linear-gradient(110deg, #2251c8, #0078ad);
+  border-radius: 14px;
+  width: 100%;
+  padding: 13px;
+  margin-top: 18px;
+  font-weight: 700;
+}
+.contact-submit:disabled {
+  opacity: 0.55;
+}

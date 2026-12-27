@@ -68,3 +68,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+live2.cookies
+*.cookies
+backups/
+backend/MindCoZ_BackEnd2/

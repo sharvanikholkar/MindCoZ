@@ -1,78 +1,86 @@
-import React, { useEffect, useState } from 'react';
-import { getLatestExpression } from '../services/api';
-import InnerPageNavbar from '../components/InnerPageNavbar';
-import Esp32CamSection from '../components/Esp32CamSection';
-import { ROUTES } from '../utils/routing';
-import bgWaveImage from '../assets/background13.jpeg';
-import '../App.css';
-import './ModulePages.css';
+import Camera from "../components/Camera";
+import {useState} from "react";
+import InnerPageNavbar from "../components/InnerPageNavbar";
+
+import { ROUTES } from "../utils/routing";
+import bgWaveImage from "../assets/background13.jpeg";
+import "../App.css";
+import "./ModulePages.css";
 
 export default function Esp32CamPage({ onNavigate }) {
-  const [expression, setExpression] = useState(null);
-  const [expressionStatus, setExpressionStatus] = useState('Loading saved expression signal...');
-
-  useEffect(() => {
-    let ignore = false;
-    getLatestExpression().then((result) => {
-      if (ignore) return;
-      if (!result.success) {
-        setExpressionStatus(result.statusCode === 401
-          ? 'Sign in to view your saved expression signals.'
-          : result.error === 'NETWORK_ERROR'
-            ? 'The Django backend is unavailable.'
-            : 'Expression signal could not be loaded.');
-        return;
-      }
-      setExpression(result.expression);
-      setExpressionStatus(result.available
-        ? 'Latest saved expression signal'
-        : 'No expression signal has been saved yet.');
-    });
-    return () => { ignore = true; };
-  }, []);
-
+  const [stream, setStream] = useState("");
+  const [streamError, setStreamError] = useState("");
   return (
     <div
       className="module-page"
       style={{
-        minHeight: '100vh',
+        minHeight: "100vh",
         backgroundImage: `linear-gradient(rgba(3, 10, 35, 0.25), rgba(5, 17, 48, 0.35)), url(${bgWaveImage})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        backgroundRepeat: 'no-repeat',
-        backgroundAttachment: 'fixed',
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
+        backgroundAttachment: "fixed",
       }}
     >
-      <InnerPageNavbar
-        currentPath={ROUTES.ESP32_CAM}
-        onNavigate={onNavigate}
-      />
+      <InnerPageNavbar currentPath={ROUTES.ESP32_CAM} onNavigate={onNavigate} />
 
       <main className="module-page-main">
         <section className="module-page-heading">
           <h1>ESP32-CAM</h1>
           <p>
-            Use your laptop webcam now. ESP32-CAM hardware streaming is
+            ESP32-CAM hardware streaming is
             available only when its network stream is connected.
           </p>
         </section>
 
-        <Esp32CamSection />
-
-        <section className="module-card" style={{ marginTop: 18 }}>
-          <h2>Saved expression signal</h2>
-          {expression ? (
-            <p style={{ marginTop: 10 }}>
-              {expression.label} · {Math.round(expression.confidence * 100)}% confidence · {expression.source}
-              {expression.stale ? ' · stale' : ''}
-            </p>
-          ) : null}
-          <p style={{ marginTop: 10 }} role="status">{expressionStatus}</p>
-          <p style={{ marginTop: 10 }}>
-            The backend stores explicitly submitted expression labels and returns the latest one.
-            This page does not run facial-expression inference; a camera stream alone is not an analysis.
+        <section className="ocean">
+          <h2>Device preview</h2>
+          <p>
+            Use a trusted ESP32 MJPEG address. This preview is separate from
+            local webcam analysis.
           </p>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              const url = new URL(event.currentTarget.elements.address.value);
+              if (!["http:", "https:"].includes(url.protocol))
+                return setStreamError("Use an HTTP or HTTPS stream.");
+              setStreamError("");
+              setStream(url.href);
+            }}
+          >
+            <input
+              className="thread-search"
+              type="url"
+              name="address"
+              aria-label="ESP32 stream URL"
+              required
+              placeholder="http://192.168.4.1:81/stream"
+            />
+            <button>Connect device</button>
+            {stream && (
+              <button type="button" onClick={() => setStream("")}>
+                Disconnect
+              </button>
+            )}
+          </form>
+          {stream && (
+            <img
+              src={stream}
+              referrerPolicy="no-referrer"
+              alt="ESP32 camera preview"
+              onError={() => {
+                setStream("");
+                setStreamError(
+                  "Stream unavailable. Check the address and network.",
+                );
+              }}
+            />
+          )}
+          <p role="status">{streamError}</p>
         </section>
+        <Camera title="Laptop webcam" />
+        <button className="module-nav-button" onClick={()=>onNavigate(ROUTES.EMOTIONAL_INSIGHTS)}>View expression history in Emotional Insights</button>
       </main>
     </div>
   );

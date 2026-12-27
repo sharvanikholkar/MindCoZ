@@ -1,20 +1,19 @@
+import ContactDialog from "./ContactDialog";
+import { getProfile } from '../services/api';
 import React, { useEffect, useState } from 'react';
 import { Mail, MapPin, ShieldCheck } from 'lucide-react';
 import { ROUTES, isModifiedEvent } from '../utils/routing';
 import mindcozLogo from '../assets/mindcoz-logo-transparent.png2.jpeg';
 
 export default function PublicFooter({ onNavigate, variant }) {
+  const contact = React.useRef(null);
   const isInner = variant === 'inner';
   const [footerAuthenticated, setFooterAuthenticated] = useState(Boolean(sessionStorage.getItem('mindcoz_user')));
 
   useEffect(() => {
     let ignore = false;
-    fetch('/api/history', {
-      method: 'GET',
-      credentials: 'include',
-      headers: { Accept: 'application/json' },
-    }).then((response) => {
-      if (!ignore) setFooterAuthenticated(response.ok);
+    getProfile().then((response) => {
+      if (!ignore) setFooterAuthenticated(response.success);
     }).catch(() => {
       if (!ignore) setFooterAuthenticated(false);
     });
@@ -26,18 +25,10 @@ export default function PublicFooter({ onNavigate, variant }) {
 
   const handleRouteClick = (event, path) => {
     if (isModifiedEvent(event)) return;
+    if (!onNavigate) return;
     event.preventDefault();
     if (onNavigate) {
       onNavigate(path);
-    }
-  };
-
-  const handleContactClick = (event) => {
-    if (isModifiedEvent(event)) return;
-    event.preventDefault();
-    const contactEl = document.getElementById('contact-us');
-    if (contactEl) {
-      contactEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   };
 
@@ -137,10 +128,7 @@ export default function PublicFooter({ onNavigate, variant }) {
                 </a>
               </li>
               <li>
-                <a href="#contact-us" onClick={handleContactClick}
-                  className={isInner ? 'transition hover:text-[#2563eb]' : ''}>
-                  Contact Us
-                </a>
+                <button type="button" className="contact-trigger" aria-haspopup="dialog" onClick={()=>contact.current.showModal()}>Contact Us</button>
               </li>
             </ul>
           </div>
@@ -216,6 +204,7 @@ export default function PublicFooter({ onNavigate, variant }) {
                 <Mail size={15} />
                 <span>support@mindcoz.app</span>
               </a>
+              <button type="button" className="contact-trigger" onClick={()=>contact.current.showModal()}>Write a message</button>
 
               <div
                 className={
@@ -264,6 +253,7 @@ export default function PublicFooter({ onNavigate, variant }) {
           </span>
         </div>
       </div>
+      <ContactDialog dialog={contact}/>
     </footer>
   );
 }

@@ -207,7 +207,7 @@ def _support_suggestions(risk_level, stress_level):
     return []
 
 
-def generate_reply(message, history):
+def generate_reply(message, history, voice_language=None):
     if is_crisis_message(message):
         return _fallback_result(message, safety_triggered=True, history=history)
 
@@ -235,12 +235,19 @@ def generate_reply(message, history):
             )
         )
 
+        instruction = SYSTEM_INSTRUCTION
+        if voice_language:
+            language = "English in Latin script" if voice_language.startswith("en-") else "Hindi"
+            instruction += (
+                f" This is a voice call. Always answer in {language}, regardless of the "
+                "language of earlier messages. Keep replies conversational, brief and easy to speak."
+            )
         client = genai.Client(api_key=api_key)
         result = client.models.generate_content(
             model=getattr(settings, "GEMINI_MODEL", "gemini-3.5-flash-lite"),
             contents=contents,
             config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_INSTRUCTION,
+                system_instruction=instruction,
                 temperature=0.7,
                 max_output_tokens=1024,
             ),

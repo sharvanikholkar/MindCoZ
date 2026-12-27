@@ -1,7 +1,8 @@
+import { getProfile } from '../services/api';
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, LogOut, Menu, X } from 'lucide-react';
 import { ROUTES, isModifiedEvent } from '../utils/routing';
-import mindcozLogo from '../assets/mindcoz-logo-transparent.png2.jpeg';
+import mindcozLogo from '../assets/logo4.png';
 import { logout } from '../services/api';
 const PRIMARY_NAV_ITEMS = [
   { label: 'Home', path: ROUTES.HOME },
@@ -18,12 +19,8 @@ export default function PublicNavbar({ currentPath, onNavigate }) {
 
   useEffect(() => {
     let ignore = false;
-    fetch('/api/history', {
-      method: 'GET',
-      credentials: 'include',
-      headers: { Accept: 'application/json' },
-    }).then((response) => {
-      if (!ignore) setIsAuthenticated(response.ok);
+    getProfile().then((response) => {
+      if (!ignore) setIsAuthenticated(response.success);
     }).catch(() => {
       if (!ignore) setIsAuthenticated(false);
     });

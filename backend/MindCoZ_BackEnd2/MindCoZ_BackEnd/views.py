@@ -1,3 +1,4 @@
+import unicodedata
 import hmac
 import json
 import math
@@ -20,7 +21,11 @@ from django.views.decorators.http import (
 )
 
 from .assistant import assistant_status, generate_reply
+from .retention import cutoff
+from .validators import valid_phone
+from .verification import consume_code
 from .models import (
+    CheckIn, AccountDetails, RobotDevice, ContactRequest,
     ChatConversation,
     ChatMessage,
     EmergencyContact,
@@ -32,6 +37,18 @@ from .models import (
 
 
 MAX_MESSAGE_LENGTH = 2000
+
+
+def valid_person_name(value):
+    """Allow Unicode letters, combining marks (including Hindi), and spaces."""
+    words = value.strip(" ").split(" ")
+    return any(words) and all(
+        word[0].isalpha() and all(c.isalpha() or unicodedata.category(c).startswith("M") for c in word)
+        for word in words if word
+    )
+
+
+NAME_ERROR = "Use only letters and spaces for the name."
 
 
 def _chat_error(code, message, status):
@@ -85,6 +102,9 @@ def register(request):
     if error:
         return error
 
+    phone = data.get("phone", "")
+    if not valid_phone(phone):
+        return JsonResponse({"error": "Enter 10 digits starting with 6, 7, 8 or 9."}, status=400)
     full_name = data.get("full_name", "")
     email = data.get("email", "")
     username = data.get("username", "")
@@ -93,6 +113,8 @@ def register(request):
 
     if not isinstance(full_name, str) or not full_name.strip():
         return JsonResponse({"error": "Student name is required"}, status=400)
+    if not valid_person_name(full_name):
+        return JsonResponse({"error": NAME_ERROR}, status=400)
     full_name = full_name.strip()
     if not isinstance(email, str):
         return JsonResponse({"error": "A valid email address is required"}, status=400)
@@ -152,6 +174,8 @@ def register(request):
                 )
             if user_model.objects.filter(email__iexact=email).exists():
                 return JsonResponse({"error": "Email is already registered"}, status=409)
+            if not consume_code(request, email, data.get("otp")):
+                return JsonResponse({"error": "Invalid or expired email code. Check your inbox or request another code."}, status=400)
             user = user_model.objects.create_user(
                 username=username,
                 email=email,
@@ -159,6 +183,7 @@ def register(request):
                 first_name=name_parts[0],
                 last_name=name_parts[1] if len(name_parts) > 1 else "",
             )
+            AccountDetails.objects.create(user=user, phone=phone)
     except IntegrityError:
         return JsonResponse(
             {"error": "Username or email is already registered"},
@@ -227,6 +252,9 @@ def chat(request):
             message = "Content-Type must be application/json"
         return _chat_error(code, message, error.status_code)
 
+    voice_language = data.get("voice_language")
+    if voice_language not in (None, "en-IN", "en-US", "hi-IN"):
+        return _chat_error("INVALID_LANGUAGE", "Unsupported call language", 400)
     message = data.get("message")
     if not isinstance(message, str) or not message.strip():
         return _chat_error(
@@ -246,7 +274,7 @@ def chat(request):
     if conversation_id is not None and (
         isinstance(conversation_id, bool)
         or not isinstance(conversation_id, int)
-        or conversation_id < 1
+        or conversation_id < 1 or conversation_id >= 2**63
     ):
         return _chat_error(
             "INVALID_CONVERSATION",
@@ -287,7 +315,7 @@ def chat(request):
         .values("role", "content")[:11]
     )
     history.reverse()
-    result = generate_reply(message, history)
+    result = generate_reply(message, history, voice_language=voice_language)
 
     with transaction.atomic():
         if not conversation.messages.filter(role="user").exists():
@@ -362,7 +390,7 @@ def history(request):
                 {"error": "conversation_id must be a positive integer"},
                 status=400,
             )
-        if conversation_id < 1:
+        if not 0 < conversation_id < 2**63:
             return JsonResponse(
                 {"error": "conversation_id must be a positive integer"},
                 status=400,
@@ -387,7 +415,7 @@ def history(request):
             ChatMessage.objects.filter(
                 user=request.user,
                 conversation_id=selected_conversation_id,
-            ).order_by("-id")[:100]
+            ).order_by("-id")
         )
         messages.reverse()
     else:
@@ -414,7 +442,7 @@ def history(request):
 @authenticated_api
 def mood(request):
     entries = list(
-        MoodLog.objects.filter(user=request.user).order_by("-created_at", "-id")[:100]
+        MoodLog.objects.filter(user=request.user, created_at__gte=cutoff()).order_by("-created_at", "-id")[:100]
     )
     return JsonResponse(
         {
@@ -437,7 +465,7 @@ def mood(request):
 @authenticated_api
 def expression(request):
     if request.method == "GET":
-        latest = FaceExpression.objects.filter(user=request.user).first()
+        latest = FaceExpression.objects.filter(user=request.user, created_at__gte=cutoff()).exclude(source="simulated").first()
         if latest is None:
             return JsonResponse({"available": False, "expression": None})
         return JsonResponse(
@@ -460,9 +488,9 @@ def expression(request):
     source = data.get("source")
     valid_labels = {choice[0] for choice in FaceExpression.LABEL_CHOICES}
     valid_sources = {"webcam", "esp32cam", "simulated"}
-    if label not in valid_labels:
+    if not isinstance(label, str) or label not in valid_labels:
         return JsonResponse({"error": "Invalid expression label"}, status=400)
-    if (
+    if confidence is not None and (
         isinstance(confidence, bool)
         or not isinstance(confidence, (int, float))
         or not math.isfinite(float(confidence))
@@ -472,13 +500,13 @@ def expression(request):
             {"error": "confidence must be a finite number from 0 to 1"},
             status=400,
         )
-    if source not in valid_sources:
+    if not isinstance(source, str) or source not in valid_sources:
         return JsonResponse({"error": "Invalid expression source"}, status=400)
 
     expression = FaceExpression.objects.create(
         user=request.user,
         label=label,
-        confidence=float(confidence),
+        confidence=confidence,
         source=source,
     )
     return JsonResponse(
@@ -495,16 +523,54 @@ def expression(request):
     )
 
 
-@require_GET
+@require_http_methods(["GET", "PATCH"])
 @authenticated_api
+@transaction.atomic
 def profile(request):
-    return JsonResponse(
-        {
-            "username": request.user.username,
-            "email": request.user.email,
-            "full_name": request.user.get_full_name(),
-        }
-    )
+    from datetime import date
+    user = request.user
+    details = AccountDetails.objects.filter(user=user).first() or AccountDetails(user=user)
+    today = timezone.localdate()
+    if request.method == "PATCH":
+        data, error = _json_object(request)
+        if error:
+            return error
+        for key, limit in (("role", 80), ("field", 100), ("full_name", 150)):
+            if key not in data:
+                continue
+            value = data[key]
+            if not isinstance(value, str) or len(value.strip()) > limit:
+                return JsonResponse({"error": "Invalid " + key}, status=400)
+            if key == "full_name":
+                if not valid_person_name(value):
+                    return JsonResponse({"error": NAME_ERROR}, status=400)
+                user.first_name, _, user.last_name = value.strip().partition(" ")
+            else:
+                setattr(details, key, value.strip())
+        if "phone" in data:
+            if data["phone"] != "" and not valid_phone(data["phone"]):
+                return JsonResponse({"error": "Enter 10 digits starting with 6, 7, 8 or 9."}, status=400)
+            details.phone = data["phone"]
+        if "birth_date" in data:
+            raw = data["birth_date"]
+            try:
+                details.birth_date = None if raw in ("", None) else date.fromisoformat(raw)
+                if details.birth_date and not 1900 <= details.birth_date.year <= today.year:
+                    raise ValueError
+                if details.birth_date and details.birth_date > today:
+                    raise ValueError
+            except (TypeError, ValueError):
+                return JsonResponse({"error": "Enter a valid birth date."}, status=400)
+        user.save(update_fields=["first_name", "last_name"])
+        details.save()
+    born = details.birth_date
+    age = today.year - born.year - ((today.month,today.day) < (born.month,born.day)) if born else None
+    return JsonResponse({
+        "username": user.username, "email": user.email, "full_name": user.get_full_name(),
+        "phone": details.phone, "birth_date": born, "age": age, "role": details.role, "field": details.field,
+        "linked_devices": [{"device_id": device.pk, "name": device.name, "active": device.is_active}
+                           for device in RobotDevice.objects.filter(user=user)],
+    })
 
 
 @require_http_methods(["DELETE"])
@@ -518,6 +584,7 @@ def delete_profile_data(request):
     ChatConversation.objects.filter(user=request.user).delete()
     ChatMessage.objects.filter(user=request.user).delete()
     MoodLog.objects.filter(user=request.user).delete()
+    CheckIn.objects.filter(user=request.user).delete()
     FaceExpression.objects.filter(user=request.user).delete()
     SensorReading.objects.filter(user=request.user).update(
         user=None,
@@ -565,17 +632,17 @@ def emergency_contact(request):
         return error
     name = data.get("name", "").strip() if isinstance(data.get("name"), str) else ""
     relationship = data.get("relationship", "").strip() if isinstance(data.get("relationship"), str) else ""
-    phone = data.get("phone", "").strip() if isinstance(data.get("phone"), str) else ""
+    phone = data.get("phone")
     email = data.get("email", "").strip() if isinstance(data.get("email"), str) else ""
     enabled = data.get("enabled", False)
     consent_confirmed = data.get("consent_confirmed", False)
 
-    if not name or len(name) > 100:
-        return JsonResponse({"error": "name must be 1 to 100 characters"}, status=400)
+    if not valid_person_name(name) or len(name) > 100:
+        return JsonResponse({"error": "Use letters and spaces only, up to 100 characters."}, status=400)
     if not relationship or len(relationship) > 50:
         return JsonResponse({"error": "relationship must be 1 to 50 characters"}, status=400)
-    if not phone or len(phone) > 30:
-        return JsonResponse({"error": "phone must be 1 to 30 characters"}, status=400)
+    if not valid_phone(phone):
+        return JsonResponse({"error": "Enter 10 digits starting with 6, 7, 8 or 9."}, status=400)
     if not isinstance(enabled, bool) or not isinstance(consent_confirmed, bool):
         return JsonResponse({"error": "enabled and consent_confirmed must be booleans"}, status=400)
     if enabled and not consent_confirmed:
@@ -731,3 +798,125 @@ def sensor(request):
         },
         status=201,
     )
+
+
+@require_http_methods(["GET", "POST"])
+@authenticated_api
+def threads(request):
+    if request.method == "POST":
+        item = ChatConversation.objects.create(user=request.user)
+        return JsonResponse({"id": item.pk, "title": item.title}, status=201)
+    rows = ChatConversation.objects.filter(user=request.user).values("id", "title", "updated_at")
+    return JsonResponse({"conversations": list(rows)})
+
+
+@require_http_methods(["DELETE", "PATCH"])
+@authenticated_api
+@transaction.atomic
+def thread(request, pk):
+    item = ChatConversation.objects.filter(user=request.user, pk=pk).first() if pk < 2**63 else None
+    if not item:
+        return JsonResponse({"error": "Conversation not found"}, status=404)
+    if request.method == "DELETE":
+        item.delete()
+        return JsonResponse({"deleted": True})
+    data, error = _json_object(request)
+    if error:
+        return error
+    title = data.get("title")
+    if not isinstance(title, str) or not 1 <= len(title.strip()) <= 100:
+        return JsonResponse({"error": "Use 1 to 100 characters"}, status=400)
+    item.title = title.strip()
+    item.save(update_fields=["title"])
+    return JsonResponse({"title": item.title})
+
+
+@require_http_methods(["GET", "POST"])
+@authenticated_api
+def checkins(request):
+    return _checkins(request)
+
+
+def _checkins(request):
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+    try:
+        zone = ZoneInfo(request.GET.get("tz", "UTC"))
+    except (ValueError, ZoneInfoNotFoundError):
+        return JsonResponse({"error": "Invalid time zone"}, status=400)
+    today = timezone.now().astimezone(zone).date()
+    rows = CheckIn.objects.filter(user=request.user)
+    scores = {"Great": 5, "Happy": 4, "Okay": 3, "Sad": 2, "Stressed": 1}
+
+    def serialize(row):
+        day = row.mood_date or row.created_at.astimezone(zone).date()
+        return {"id": row.pk, "mood": row.mood, "note": row.note,
+                "date": row.created_at, "mood_date": day, "score": scores.get(row.mood)}
+
+    if request.method == "POST":
+        data, error = _json_object(request)
+        if error:
+            return error
+        mood, note = data.get("mood"), data.get("note", "")
+        if not isinstance(mood, str) or mood not in scores or not isinstance(note, str) or len(note) > 500:
+            return JsonResponse({"error": "Choose a mood and limit notes to 500 characters"}, status=400)
+        row, created = rows.update_or_create(user=request.user, mood_date=today,
+                                            defaults={"mood": mood, "note": note.strip()})
+        return JsonResponse(serialize(row), status=201 if created else 200)
+
+    from datetime import timedelta
+    entries = [serialize(row) for row in rows.order_by("-created_at", "-id")]
+    week = [r for r in entries if today - timedelta(days=6) <= r["mood_date"] <= today]
+    return JsonResponse({"checkins": entries, "week": week})
+
+
+@require_http_methods(["GET", "POST"])
+@authenticated_api
+def observations(request):
+    if request.method == "POST":  # Previous clients posted personal check-ins here.
+        return _checkins(request)
+    from collections import Counter, defaultdict
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+    try:
+        zone = ZoneInfo(request.GET.get("tz", "UTC"))
+    except (ValueError, ZoneInfoNotFoundError):
+        return JsonResponse({"error": "Invalid time zone"}, status=400)
+    rows = list(FaceExpression.objects.filter(
+        user=request.user, created_at__gt=cutoff(), created_at__lte=timezone.now(),
+        source__in=["webcam", "esp32cam"]
+    ).order_by("-created_at", "-id").values("id", "label", "confidence", "source", "created_at"))
+    counts = Counter(row["label"] for row in rows)
+    days = defaultdict(Counter)
+    for row in rows:
+        days[row["created_at"].astimezone(zone).date().isoformat()][row["label"]] += 1
+    labels = [label for label, _ in FaceExpression.LABEL_CHOICES]
+    total = len(rows)
+    return JsonResponse({
+        "records": rows, "daily": days, "total": total,
+        "latest": rows[0]["label"] if rows else None,
+        "most_frequent": [k for k, v in counts.items() if v == max(counts.values())],
+        "positive": (counts["HAPPY"] + counts["EXCITED"]) * 100 / total if total else None,
+        "distribution": {k: counts[k] * 100 / total for k in labels} if total else {},
+    })
+
+
+@require_POST
+def contact(request):
+    data, error = _json_object(request)
+    if error:
+        return error
+    fields = {}
+    for key, limit in (("name", 100), ("email", 254), ("message", 2000)):
+        value = data.get(key)
+        if not isinstance(value, str) or not 1 <= len(value.strip()) <= limit:
+            return JsonResponse({"error": f"Enter a valid {key} (up to {limit} characters)."}, status=400)
+        if key == "name" and not valid_person_name(value):
+            return JsonResponse({"error": NAME_ERROR}, status=400)
+        fields[key] = value.strip()
+    try:
+        validate_email(fields["email"])
+    except ValidationError:
+        return JsonResponse({"error": "Enter a valid reply email."}, status=400)
+    ticket = ContactRequest.objects.create(**fields)
+    return JsonResponse({"reference": f"MC-{ticket.pk}"}, status=201)

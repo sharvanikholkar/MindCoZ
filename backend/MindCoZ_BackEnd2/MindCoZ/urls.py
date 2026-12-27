@@ -17,9 +17,17 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
-from MindCoZ_BackEnd import views
+from MindCoZ_BackEnd import views, singing, verification
 
 urlpatterns = [
+    path("api/register/code", verification.send_code),
+    path("api/contact", views.contact),
+    path("api/speech", singing.speech),
+    path("api/sing", singing.sing),
+    path("api/checkins", views.checkins),
+    path("api/conversations", views.threads),
+    path("api/conversations/<int:pk>", views.thread),
+    path("api/observations", views.observations),
     path('admin/', admin.site.urls),
     path('api/health', views.health, name='api-health'),
     path('api/csrf', views.csrf_token, name='api-csrf'),

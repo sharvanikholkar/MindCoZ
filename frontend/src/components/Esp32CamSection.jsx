@@ -1,3 +1,4 @@
+import { PortInput } from "./ValidatedInputs";
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Camera, Video, VideoOff, Play, Square, Maximize2, Download, RotateCw, FlipHorizontal, ExternalLink, Copy, Check, Trash2, Crosshair, Sliders, AlertCircle, Sparkles } from 'lucide-react';
 
@@ -62,15 +63,15 @@ export default function Esp32CamSection() {
 
   const [streamKey, setStreamKey] = useState(0);
   const [hasStreamError, setHasStreamError] = useState(false);
-  const [cameraError, setCameraError] = useState('');
+  const [cameraError, setCameraError] = useState(() => navigator.mediaDevices?.getUserMedia ? '' : 'Camera unavailable. Use HTTPS or localhost.');
   const [copiedLink, setCopiedLink] = useState(false);
 
   // Video display settings
   const [showCrosshairs, setShowCrosshairs] = useState(true);
   const [rotation, setRotation] = useState(0); // 0, 90, 180, 270
   const [isMirrored, setIsMirrored] = useState(false);
-  const [fps, setFps] = useState(25);
-  const [resolution, setResolution] = useState('VGA (640x480)');
+  const [fps] = useState(25);
+  const [resolution] = useState('VGA (640x480)');
   const [frameRateSamples, setFrameRateSamples] = useState([]);
 
   // Snapshot Gallery
@@ -100,7 +101,7 @@ export default function Esp32CamSection() {
 
     if (shouldShowLaptopCam) {
       if (!navigator.mediaDevices?.getUserMedia) {
-        setCameraError('This browser cannot open a camera. Use localhost or HTTPS and a browser with camera support.');
+        // The capability check below supplies the error without changing state.
         return;
       }
 
@@ -495,10 +496,7 @@ export default function Esp32CamSection() {
           </div>
           <div className="input-field-group field-port">
             <label>Stream Port:</label>
-            <input
-              type="text"
-              value={port}
-              onChange={(e) => setPort(e.target.value)}
+            <PortInput value={port} onChange={setPort}
               placeholder="81"
               className="config-text-input"
             />

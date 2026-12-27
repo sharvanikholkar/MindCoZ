@@ -1,3 +1,4 @@
+from .test_verification import inbox_code
 import json
 from unittest.mock import patch
 
@@ -285,11 +286,13 @@ class ApiTests(TestCase):
         response = self.client.post(
             "/api/register",
             data=json.dumps({
+                "otp": inbox_code(self.client, "new.student@example.com"),
+                "phone": "9123456789",
                 "full_name": "New Student",
                 "email": "new.student@example.com",
                 "username": "newstudent",
-                "password": "safe-password",
-                "confirm_password": "safe-password",
+                "password": "Safe-password7!",
+                "confirm_password": "Safe-password7!",
             }),
             content_type="application/json",
         )
@@ -306,10 +309,11 @@ class ApiTests(TestCase):
         mismatch = self.client.post(
             "/api/register",
             data=json.dumps({
+                "phone": "9123456789",
                 "full_name": "New Student",
                 "email": "new@example.com",
                 "username": "newstudent",
-                "password": "safe-password",
+                "password": "Safe-password7!",
                 "confirm_password": "different-password",
             }),
             content_type="application/json",
@@ -317,22 +321,24 @@ class ApiTests(TestCase):
         duplicate_username = self.client.post(
             "/api/register",
             data=json.dumps({
+                "phone": "9123456789",
                 "full_name": "Another Student",
                 "email": "another@example.com",
                 "username": "STUDENT",
-                "password": "safe-password",
-                "confirm_password": "safe-password",
+                "password": "Safe-password7!",
+                "confirm_password": "Safe-password7!",
             }),
             content_type="application/json",
         )
         duplicate_email = self.client.post(
             "/api/register",
             data=json.dumps({
+                "phone": "9123456789",
                 "full_name": "Another Student",
                 "email": "STUDENT@example.com",
                 "username": "anotherstudent",
-                "password": "safe-password",
-                "confirm_password": "safe-password",
+                "password": "Safe-password7!",
+                "confirm_password": "Safe-password7!",
             }),
             content_type="application/json",
         )
@@ -346,17 +352,19 @@ class ApiTests(TestCase):
         invalid_email = self.client.post(
             "/api/register",
             data=json.dumps({
+                "phone": "9123456789",
                 "full_name": "New Student",
                 "email": "not-an-email",
                 "username": "newstudent",
-                "password": "safe-password",
-                "confirm_password": "safe-password",
+                "password": "Safe-password7!",
+                "confirm_password": "Safe-password7!",
             }),
             content_type="application/json",
         )
         weak_password = self.client.post(
             "/api/register",
             data=json.dumps({
+                "phone": "9123456789",
                 "full_name": "New Student",
                 "email": "new.student@example.com",
                 "username": "newstudent",
@@ -373,11 +381,12 @@ class ApiTests(TestCase):
     def test_register_requires_csrf_token(self):
         client = Client(enforce_csrf_checks=True)
         body = json.dumps({
+            "phone": "9123456789",
             "full_name": "New Student",
             "email": "new.student@example.com",
             "username": "newstudent",
-            "password": "safe-password",
-            "confirm_password": "safe-password",
+            "password": "Safe-password7!",
+            "confirm_password": "Safe-password7!",
         })
 
         rejected = client.post(
@@ -387,6 +396,7 @@ class ApiTests(TestCase):
         )
         client.get("/api/csrf")
         csrf_token = client.cookies["csrftoken"].value
+        body = json.dumps({**json.loads(body), "otp": inbox_code(client, "new.student@example.com", HTTP_X_CSRFTOKEN=csrf_token)})
         accepted = client.post(
             "/api/register",
             data=body,

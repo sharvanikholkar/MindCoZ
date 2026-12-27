@@ -1,0 +1,124 @@
+.call-open,
+.voice-room button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #60bfff52;
+  border-radius: 24px;
+  background: #113262;
+  color: #eafbff;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 15px;
+  cursor: pointer;
+}
+.call-open {
+  margin-left: auto;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.voice-room {
+  margin: auto;
+  width: min(430px, 94vw);
+  max-height: 92dvh;
+  padding: clamp(18px, 5vw, 32px);
+  border: 1px solid #41cfff66;
+  border-radius: 28px;
+  text-align: center;
+  color: #eefaff;
+  background: radial-gradient(circle at top, #163c76, #071634 55%);
+  box-shadow: 0 30px 90px #0008;
+  color-scheme: dark;
+}
+.voice-room::backdrop {
+  background: #020817cf;
+  backdrop-filter: blur(9px);
+}
+.call-avatar {
+  display: grid;
+  place-items: center;
+  margin: 6px auto 18px;
+  border-radius: 50%;
+  width: 72px;
+  height: 72px;
+  background: linear-gradient(135deg, #1460e8, #009ecb);
+  box-shadow:
+    0 0 0 7px #52deff14,
+    0 0 36px #23cdff66;
+}
+.voice-room h2 {
+  font-size: 23px;
+  font-weight: 750;
+}
+.voice-room p {
+  margin: 12px 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #c1d6f6;
+}
+.voice-room [role="status"] {
+  color: #81edff;
+  font-weight: 650;
+}
+.voice-room .caption {
+  padding: 12px;
+  background: #102955;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+  max-height: 24dvh;
+  overflow: auto;
+  text-align: left;
+}
+.call-controls {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin: 14px 0;
+  flex-wrap: wrap;
+}
+.call-controls button {
+  flex: 1;
+}
+.voice-room select {
+  display: block;
+  width: 100%;
+  padding: 11px;
+  margin: 10px 0;
+  background: #071a39;
+  border: 1px solid #448bcc88;
+  border-radius: 12px;
+  color: white;
+}
+.voice-room button[aria-pressed="true"],
+.voice-room .start-call,
+.call-open {
+  background: linear-gradient(120deg, #2455d2, #00769f);
+}
+.voice-room .end-call {
+  background: #681f3d;
+  border-color: #ff9fbb55;
+}
+.voice-room button:hover,
+.call-open:hover {
+  filter: brightness(1.2);
+}
+.voice-room button:disabled,
+.call-open:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 520px) {
+  .companion-chat-header .call-open {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .companion-chat-header .companion-chat-title p {
+    display: none;
+  }
+}
+.voice-room .room-choice,.voice-room .room-level {display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 6px;color:#9deaff;font-weight:600}
+.room-choice input{accent-color:#1dc8ff;width:18px;height:18px}
+.room-level meter{width:50%;height:18px}
+.voice-room audio[hidden]{display:none}
+.call-review textarea{width:100%;min-height:88px;resize:vertical;border:1px solid #48bcf7;border-radius:16px;color:white;background:#081731;padding:12px;margin:10px 0}

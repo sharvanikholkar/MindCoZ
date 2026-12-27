@@ -118,6 +118,7 @@ class SafetyEvent(models.Model):
 
 class FaceExpression(models.Model):
     LABEL_CHOICES = [
+        ("DISGUST", "Disgust"),
         ("HAPPY", "Happy"),
         ("SAD", "Sad"),
         ("ANGRY", "Angry"),
@@ -141,9 +142,9 @@ class FaceExpression(models.Model):
         related_name="face_expressions",
     )
     label = models.CharField(max_length=9, choices=LABEL_CHOICES)
-    confidence = models.FloatField()
+    confidence = models.FloatField(null=True, blank=True)
     source = models.CharField(max_length=9, choices=SOURCE_CHOICES)
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
         ordering = ["-created_at", "-id"]
@@ -172,7 +173,7 @@ class MoodLog(models.Model):
         choices=EXTRACTION_STATUS_CHOICES,
         default="success",
     )
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
         ordering = ["-created_at", "-id"]
@@ -298,3 +299,45 @@ class SafetyNotificationLog(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-id"]
+
+
+class CheckIn(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    mood = models.CharField(max_length=16)
+    note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    mood_date = models.DateField(null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "mood_date"], name="one_daily_checkin")
+        ]
+
+
+class AccountDetails(models.Model):
+    phone = models.CharField(max_length=10, blank=True, default="")
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    birth_date = models.DateField(null=True, blank=True)
+    role = models.CharField(max_length=80, blank=True)
+    field = models.CharField(max_length=100, blank=True)
+
+
+class ContactRequest(models.Model):
+    name = models.CharField(max_length=100)
+    email = models.EmailField()
+    message = models.TextField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"MC-{self.pk} from {self.name}"
+
+
+class SignupCode(models.Model):
+    email = models.EmailField()
+    secret = models.CharField(max_length=128)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    expires_at = models.DateTimeField(db_index=True)

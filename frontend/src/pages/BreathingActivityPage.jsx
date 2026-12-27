@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+    ArrowLeft,
     Wind,
     Play,
     RotateCcw,
@@ -15,7 +16,7 @@ import robotImage from '../assets/robotin2.png.png';
 export default function BreathingActivityPage({ onNavigate }) {
     const [isStarted, setIsStarted] = useState(false);
     const [secondsLeft, setSecondsLeft] = useState(60);
-    const [isCompleted, setIsCompleted] = useState(false);
+    const isCompleted = secondsLeft === 0;
 
     useEffect(() => {
         if (!isStarted || secondsLeft <= 0) return;
@@ -27,12 +28,7 @@ export default function BreathingActivityPage({ onNavigate }) {
         return () => clearInterval(timer);
     }, [isStarted, secondsLeft]);
 
-    useEffect(() => {
-        if (secondsLeft === 0) {
-            setIsStarted(false);
-            setIsCompleted(true);
-        }
-    }, [secondsLeft]);
+
 
     const elapsed = 60 - secondsLeft;
     const cycle = elapsed % 10;
@@ -54,7 +50,7 @@ export default function BreathingActivityPage({ onNavigate }) {
     const resetActivity = () => {
         setIsStarted(false);
         setSecondsLeft(60);
-        setIsCompleted(false);
+
     };
 
     return (
@@ -69,7 +65,14 @@ export default function BreathingActivityPage({ onNavigate }) {
         >
             <InnerPageNavbar onNavigate={onNavigate} />
 
-            <main className="mx-auto max-w-[1150px] px-5 pb-10 pt-28 sm:px-8 sm:pt-32">
+            <main className="mx-auto max-w-[1150px] px-5 pb-10 pt-6 sm:px-8 sm:pt-8">
+                <button
+                    type="button"
+                    onClick={() => onNavigate('/emotional-insights')}
+                    className="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-300/30 bg-blue-950/80 px-5 py-2.5 font-semibold text-cyan-100 transition hover:bg-blue-800 focus-visible:outline-cyan-300"
+                >
+                    <ArrowLeft size={18} aria-hidden="true" /> Back to Emotional Insights
+                </button>
 
                 {/* Heading */}
                 <div className="mb-10 text-center">
@@ -193,7 +196,7 @@ export default function BreathingActivityPage({ onNavigate }) {
                                     </button>
                                 )}
 
-                                {isStarted && (
+                                {isStarted && !isCompleted && (
                                     <button
                                         onClick={() => setIsStarted(false)}
                                         className="rounded-xl border border-cyan-300/30 bg-[#102b59] px-6 py-3 font-semibold text-white transition hover:bg-[#19396f]"

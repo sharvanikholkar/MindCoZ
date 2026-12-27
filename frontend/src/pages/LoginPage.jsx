@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowRight, Eye, EyeOff, Lock, User } from 'lucide-react';
-import bgWaveImage from '../assets/background12.jpeg';
+import bgWaveImage from '../assets/background13.jpeg';
 import PublicNavbar from '../components/PublicNavbar';
 import PublicFooter from '../components/PublicFooter';
 import { ROUTES, isModifiedEvent } from '../utils/routing';

@@ -865,3 +865,28 @@
     animation: none;
   }
 }
+
+.voice-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  color: #91edff;
+  background: #0a2148;
+  border-radius: 16px;
+}
+.voice-status button {
+  padding: 7px 20px;
+  background: #1855ae;
+  color: white;
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+.voice-names { color:#a5dcff; font-size:13px; margin:0 0 8px; }
+.voice-names summary { cursor:pointer; width:fit-content; }
+.voice-names label { display:block; margin:8px 0; }
+.voice-names input { display:block; width:100%; padding:9px; color:white; background:#091939; border:1px solid #30679c; border-radius:10px; }
+.voice-fix { padding:6px 12px; color:#bff5ff; background:#103365; border-radius:16px; margin-bottom:8px; font-size:13px; }

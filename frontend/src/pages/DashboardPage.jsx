@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
     Activity,
     Heart,
@@ -7,7 +7,7 @@ import {
     Camera,
     Smile,
 
-    Waves,
+
     ArrowRight,
 } from 'lucide-react';
 
@@ -16,20 +16,15 @@ import bgWaveImage from '../assets/background13.jpeg';
 import PublicNavbar from '../components/InnerPageNavbar';
 import PublicFooter from '../components/PublicFooter';
 import { ROUTES } from '../utils/routing';
-import { getChatHistory, logout } from '../services/api';
+import { getProfile, logout } from '../services/api';
 import './DashboardPage.css';
 
 export default function DashboardPage({
     currentPath = ROUTES.DASHBOARD,
     onNavigate,
 }) {
-    const username =
-        sessionStorage.getItem('mindcoz_user') || 'Student';
+    const [username, setUsername] = useState('');
 
-    const [history, setHistory] = useState([]);
-    const [historyLoading, setHistoryLoading] = useState(true);
-    const [historyError, setHistoryError] = useState('');
-    const [selectedDate, setSelectedDate] = useState('');
     const [accessState, setAccessState] = useState('checking');
     const [authCheckAttempt, setAuthCheckAttempt] = useState(0);
     const [loggingOut, setLoggingOut] = useState(false);
@@ -37,20 +32,14 @@ export default function DashboardPage({
 
     useEffect(() => {
         let ignore = false;
-        getChatHistory().then((result) => {
+        getProfile().then((result) => {
             if (ignore) return;
             if (result.success) {
+                setUsername(result.profile.full_name || result.profile.username);
                 setAccessState('authenticated');
-                setHistory(result.messages);
-                setHistoryError('');
             } else {
                 setAccessState(result.statusCode === 401 ? 'unauthenticated' : 'error');
-                setHistory([]);
-                setHistoryError(result.statusCode === 401
-                    ? 'Sign in to open your private dashboard.'
-                    : 'Chat history could not be loaded.');
             }
-            setHistoryLoading(false);
         });
         return () => { ignore = true; };
     }, [authCheckAttempt]);
@@ -60,29 +49,6 @@ export default function DashboardPage({
             onNavigate?.(ROUTES.LOGIN);
         }
     }, [accessState, onNavigate]);
-
-    const filteredHistory = useMemo(() => {
-        if (!selectedDate) return history;
-        return history.filter((message) => {
-            const date = new Date(message.created_at);
-            const key = Number.isNaN(date.getTime())
-                ? ''
-                : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-            return key === selectedDate;
-        });
-    }, [history, selectedDate]);
-
-    const groupedHistory = useMemo(() => {
-        return filteredHistory.reduce((groups, message) => {
-            const date = new Date(message.created_at);
-            const label = Number.isNaN(date.getTime())
-                ? 'Unknown date'
-                : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
-            if (!groups[label]) groups[label] = [];
-            groups[label].push(message);
-            return groups;
-        }, {});
-    }, [filteredHistory]);
 
     const handleLogout = async () => {
         setLoggingOut(true);
@@ -99,7 +65,7 @@ export default function DashboardPage({
 
     const retryAccessCheck = () => {
         setAccessState('checking');
-        setHistoryLoading(true);
+
         setAuthCheckAttempt((attempt) => attempt + 1);
     };
 
@@ -183,7 +149,7 @@ export default function DashboardPage({
                             {accessState === 'checking'
                                 ? 'Verifying your session with MindCoZ.'
                                 : accessState === 'unauthenticated'
-                                    ? 'Your dashboard and saved history are available after you sign in.'
+                                    ? 'Your dashboard are available after you sign in.'
                                     : 'We could not verify your session. Your private dashboard is hidden.'}
                         </p>
                         {accessState === 'error' && (
@@ -323,71 +289,6 @@ export default function DashboardPage({
                 </section>
 
                 {/* PRIVATE CHAT HISTORY */}
-                <section className="dashboard-history">
-                    <div className="dashboard-section-heading dashboard-history-heading">
-                        <div>
-                            <span>PRIVATE CHAT LOGS</span>
-                            <h2>History by Date</h2>
-                        </div>
-                        <label className="dashboard-date-filter">
-                            <span>Filter date</span>
-                            <input
-                                type="date"
-                                value={selectedDate}
-                                onChange={(event) => setSelectedDate(event.target.value)}
-                            />
-                            {selectedDate && (
-                                <button type="button" onClick={() => setSelectedDate('')}>Show all</button>
-                            )}
-                        </label>
-                    </div>
-
-                    {historyLoading ? (
-                        <p className="dashboard-history-status">Loading saved chat history...</p>
-                    ) : historyError ? (
-                        <p className="dashboard-history-status">{historyError}</p>
-                    ) : filteredHistory.length === 0 ? (
-                        <p className="dashboard-history-status">No chat history matches this date.</p>
-                    ) : (
-                        <div className="dashboard-history-list">
-                            {Object.entries(groupedHistory).map(([date, messages]) => (
-                                <section className="dashboard-history-day" key={date}>
-                                    <h3>{date}</h3>
-                                    {messages.map((message) => (
-                                        <article
-                                            className={`dashboard-history-entry ${message.role === 'user' ? 'student' : 'assistant'}`}
-                                            key={message.id}
-                                        >
-                                            <div className="dashboard-history-meta">
-                                                <strong>{message.role === 'user' ? 'Student' : 'MentaBot'}</strong>
-                                                <time dateTime={message.created_at}>
-                                                    {new Date(message.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
-                                                </time>
-                                            </div>
-                                            <p>{message.content}</p>
-                                        </article>
-                                    ))}
-                                </section>
-                            ))}
-                        </div>
-                    )}
-                </section>
-
-                {/* BOTTOM MESSAGE */}
-                <section className="dashboard-bottom">
-                    <div className="dashboard-quote-icon">
-                        <Waves size={25} />
-                    </div>
-
-                    <div>
-                        <h3>Take a moment for yourself.</h3>
-                        <p>
-                            Every small step towards understanding your feelings
-                            matters. Your MindCoZ journey starts here.
-                        </p>
-                    </div>
-                </section>
-
             </main>
 
             <PublicFooter onNavigate={onNavigate} />

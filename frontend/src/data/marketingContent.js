@@ -40,7 +40,7 @@ export const FEATURES = [
     tag: 'AI Companion',
     title: 'Smart AI Conversations',
     description:
-      'Interact with the MindCoZ AI companion for supportive conversations, study-related guidance, and everyday motivation.',
+      'Talk through your day, ask for study tips, or get help planning your next step.',
   },
   {
     icon: Languages,
@@ -48,7 +48,7 @@ export const FEATURES = [
     tag: 'Bilingual Support',
     title: 'Hindi & English',
     description:
-      'Communicate comfortably in Hindi and English and express your thoughts in a familiar language.',
+      'Speak or type in Hindi or English, whichever feels more natural to you.',
   },
   {
     icon: LineChart,
@@ -56,7 +56,7 @@ export const FEATURES = [
     tag: 'Wellbeing',
     title: 'Mood & Emotional Awareness',
     description:
-      'Reflect on your daily feelings and understand emotional patterns through regular check-ins.',
+      'Record daily moods and personal notes, then explore your weekly trends.',
   },
   {
     icon: Heart,
@@ -64,7 +64,7 @@ export const FEATURES = [
     tag: 'MAX30102',
     title: 'Health Sensor Monitoring',
     description:
-      'View available heart-rate and SpO2 readings from the connected MAX30102 sensor when hardware data is available.',
+      'Connect a MAX30102 sensor to view heart rate and blood oxygen (SpO2) readings.',
   },
   {
     icon: Camera,
@@ -72,7 +72,7 @@ export const FEATURES = [
     tag: 'ESP32-CAM',
     title: 'Camera Monitoring',
     description:
-      'View the supported camera feed through the ESP32-CAM connection when the camera is connected and available.',
+      'Preview your webcam or connect an ESP32-CAM to view its live feed.',
   },
   {
     icon: ShieldCheck,
@@ -80,7 +80,7 @@ export const FEATURES = [
     tag: 'Transparency',
     title: 'Honest Connection Status',
     description:
-      'Understand the connection status of supported hardware and AI services without presenting unavailable readings as real data.',
+      'Check which devices and AI services are connected and when readings are unavailable.',
   },
 ];
 

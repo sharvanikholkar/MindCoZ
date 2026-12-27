@@ -16,7 +16,7 @@ async function ensureCsrfToken() {
   return getCsrfCookie();
 }
 
-export async function registerAccount({ fullName, email, username, password, confirmPassword }) {
+export async function registerAccount({ fullName, otp, phone, email, username, password, confirmPassword }) {
   try {
     const csrfToken = await ensureCsrfToken();
     const response = await fetch(`${API_BASE_URL}/register`, {
@@ -28,6 +28,8 @@ export async function registerAccount({ fullName, email, username, password, con
         ...(csrfToken ? { 'X-CSRFToken': csrfToken } : {}),
       },
       body: JSON.stringify({
+        phone,
+        otp,
         full_name: fullName,
         email,
         username,
@@ -114,7 +116,7 @@ export async function getLLMStatus() {
  * @param {string} message - Current student message.
  * @returns {Promise<{success: boolean, response?: string, error?: string, status?: string, llm_enabled?: boolean}>}
  */
-export async function sendChatMessage(message) {
+export async function sendChatMessage(message, id, voiceLanguage) {
   if (!message || !message.trim()) {
     return {
       success: false,
@@ -134,6 +136,8 @@ export async function sendChatMessage(message) {
       },
       body: JSON.stringify({
         message: message.trim(),
+        voice_language: voiceLanguage,
+        ...(id ? { conversation_id: id } : { new_conversation: true }),
       }),
     });
 
@@ -196,9 +200,9 @@ export async function sendChatMessage(message) {
   }
 }
 
-export async function getChatHistory() {
+export async function getChatHistory(id) {
   try {
-    const response = await fetch(`${API_BASE_URL}/history`, {
+    const response = await fetch(`${API_BASE_URL}/history${id ? "?conversation_id=" + id : ""}`, {
       headers: { Accept: 'application/json' },
       credentials: 'same-origin',
     });
@@ -213,6 +217,7 @@ export async function getChatHistory() {
     return {
       success: true,
       messages: data.messages || [],
+      conversations: data.conversations || [],
     };
   } catch {
     return { success: false, statusCode: 0, error: 'NETWORK_ERROR' };
@@ -378,4 +383,45 @@ export async function fetchSensorReading(source = 'django', customUrl = '') {
       error: err.message || 'Unable to fetch sensor reading',
     };
   }
+}
+
+export async function studentRequest(path, method = 'GET', body) {
+  try {
+    const headers = { Accept: 'application/json' }
+    if (method !== 'GET') {
+      headers['X-CSRFToken'] = await ensureCsrfToken()
+      headers['Content-Type'] = 'application/json'
+    }
+    const response = await fetch(API_BASE_URL + path, { method, headers, body: JSON.stringify(body) })
+    const data = await response.json()
+    return response.ok ? data : {statusCode:response.status,error: data.error || 'Request failed. Please sign in again.'}
+  } catch {
+    return {error: 'Cannot reach MindCoZ. Check your connection.'}
+  }
+}
+
+// Use the browser calendar zone, including daylight-saving transitions.
+export function wellbeingRequest(path, body) {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+  return studentRequest('/' + path + '?tz=' + encodeURIComponent(zone), body ? 'POST' : 'GET', body)
+}
+
+export async function requestSinging(payload,signal){
+  const token=await ensureCsrfToken()
+  const response=await fetch(API_BASE_URL+'/sing',{method:'POST',signal,
+    headers:{'Content-Type':'application/json','X-CSRFToken':token},body:JSON.stringify(payload)})
+  if(!response.ok){
+    const data=await response.json().catch(()=>({}))
+    throw new Error(data.error||'The singing service is unavailable.')
+  }
+  return response.blob()
+}
+export async function fetchSpeech(text,voice,signal){
+  const csrf = await ensureCsrfToken()
+  const response = await fetch(API_BASE_URL + '/speech',{
+    method:'POST',signal,headers:{'Content-Type':'application/json','X-CSRFToken':csrf},
+    body:JSON.stringify({text,voice})
+  })
+  if(!response.ok || !response.headers.get('content-type')?.includes('audio/wav'))throw Error('Audio unavailable')
+  return response.blob()
 }

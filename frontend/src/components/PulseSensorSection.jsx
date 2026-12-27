@@ -1,3 +1,4 @@
+import { PortInput } from "./ValidatedInputs";
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   Heart, 
@@ -365,7 +366,13 @@ export default function PulseSensorSection({ onConsultAI }) {
                 <input
                   type="text"
                   value={ipAddress}
-                  onChange={(e) => setIpAddress(e.target.value)}
+                  aria-label="Device IP address"
+                  inputMode="decimal"
+                  onChange={(e) => {
+                    const address=e.target.value.replace(/[^0-9.]/g,"")
+                    const parts=address.split(".")
+                    if(parts.length<=4 && parts.every(part=>part.length<=3 && Number(part)<=255))setIpAddress(address)
+                  }}
                   placeholder="192.168.4.1"
                   className="config-text-input"
                 />
@@ -374,10 +381,7 @@ export default function PulseSensorSection({ onConsultAI }) {
 
             <div className="input-field-group field-port">
               <label>Port:</label>
-              <input
-                type="text"
-                value={port}
-                onChange={(e) => setPort(e.target.value)}
+              <PortInput value={port} onChange={setPort}
                 placeholder="80"
                 className="config-text-input"
               />
